@@ -20,6 +20,17 @@ jobs:
   backend:
     name: Backend (.NET)
     runs-on: ubuntu-latest
+    services:
+      # Integration tests cross a real broker (same version as GamersCommunity.Local).
+      rabbitmq:
+        image: rabbitmq:3.13-alpine
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
 
@@ -40,3 +51,8 @@ jobs:
 
       - name: Build
         run: dotnet build GamersCommunity.Gateway.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test GamersCommunity.Gateway.sln -c Release --no-build --verbosity normal
+        env:
+          RABBITMQ_TEST_HOST: localhost
