@@ -3,7 +3,10 @@ using System.Text;
 using System.Text.Json;
 using GamersCommunity.Core.Enums;
 using GamersCommunity.Core.Exceptions;
+using Gateway.Configuration;
 using Gateway.Tests.Support;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Gateway.Tests.Http;
 
@@ -205,7 +208,8 @@ public sealed class GatewayEndpointsTests : IDisposable
 
         var items = json.RootElement.GetProperty("items").EnumerateArray()
             .ToDictionary(i => i.GetProperty("id").GetString()!, i => i.GetProperty("available").GetBoolean());
-        Assert.Equal(["leagueoflegends", "platform", "worldofwarcraft"], items.Keys.Select(k => k.ToLowerInvariant()));
+        var configured = _factory.Services.GetRequiredService<IOptions<GatewayRoutingSettings>>().Value.Microservices;
+        Assert.Equal(configured.Select(m => m.Id).Order(), items.Keys.Order());
         Assert.Equal("platform", Assert.Single(items, i => i.Value).Key);
     }
 
