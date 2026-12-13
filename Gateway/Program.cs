@@ -122,6 +122,8 @@ public class Program
                 options.PayloadSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
             });
             builder.Services.AddHostedService<RealtimeEventsWorker>();
+            builder.Services.AddHostedService<GameAnnouncementsSubscriber>();
+            builder.Services.AddHostedService<GameCatalogSubscriber>();
 
             builder.Services.AddHealthChecks().AddCheck<MicroservicesHealthCheck>("microservices");
             builder.Services.AddGatewayServices();
@@ -158,8 +160,7 @@ public class Program
 
             app.MapGatewayEndpoints();
             app.MapHub<MessengerHub>("/hubs/messenger");
-            app.MapHub<WowLfgHub>("/hubs/wow-lfg");
-            app.MapHub<LolLfgHub>("/hubs/lol-lfg");
+            app.MapHub<LfgHub>("/hubs/lfg");
 
             Log.Information($"Started in {builder.Environment.EnvironmentName} environment...");
 

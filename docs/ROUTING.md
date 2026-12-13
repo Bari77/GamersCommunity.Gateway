@@ -8,6 +8,16 @@ This document explains the **typed routing configuration** introduced in the Gat
 
 ---
 
+## 🎮 Games are not configured here
+
+The settings only describe the `platform` microservice. Each game announces its own routes on the bus (Core `docs/GAME_REGISTRATION.md`) and `GameRouteRegistry` keeps them in memory. A game is routed when it announced itself **and** the Platform lists it as enabled; withdrawing it in the administration closes its routes within a second. Nothing has to change in this repository to add or remove a game.
+
+A game cannot take the id of a configured microservice, cannot choose its queue (`{id}_queue`) and cannot make `Create`, `Update` or `Delete` public.
+
+Looking-for-group feeds share one SignalR hub: `/hubs/lfg?game={id}`. Messages are forwarded as the game wrote them.
+
+---
+
 ## 📦 Overview
 
 The configuration is defined in `appsettings.json` under the `GatewayRouting` section.
@@ -32,20 +42,6 @@ The configuration is defined in `appsettings.json` under the `GatewayRouting` se
           "Scope": "Private",
           "Actions": [
             { "Name": "List", "Scope": "Public" }
-          ]
-        }
-      ]
-    },
-    {
-      "Id": "worldofwarcraft",
-      "Queue": "worldofwarcraft_queue",
-      "Scope": "Private",
-      "Tables": [
-        {
-          "Name": "Classes",
-          "Scope": "Public",
-          "Actions": [
-            { "Name": "List" }
           ]
         }
       ]
@@ -107,8 +103,7 @@ Meaning:
 | `GameTypes` (Private) → `List` (Public)   | `/api/platform/GameTypes`      | `List`           | 🟢 Public              |
 | `GameTypes` (Private) → no action defined | `/api/platform/GameTypes/123`  | `Get`            | 🔒 Private             |
 | `Countries` (Public) → no action override | `/api/platform/Countries/123`  | `Get`            | 🟢 Public              |
-| `Classes` (Public) → `List` (inherits)    | `/api/worldofwarcraft/Classes` | `List`           | 🟢 Public              |
-| `Players.Resolve` (Public)                | `/api/leagueoflegends/Players/actions/Resolve` | `Resolve` | 🟢 Public              |
+| `Players.Resolve` (Public)                | `/api/{game}/Players/actions/Resolve` | `Resolve` | 🟢 Public              |
 | Undefined table                           | `/api/platform/Users`          | Any              | ❌ Denied (BadRequest) |
 
 ---
@@ -164,7 +159,7 @@ Example:
 ```
 Invalid GatewayRouting configuration:
  - Duplicate table 'Users' found in microservice 'Platform'.
- - Microservice 'WorldOfWarcraft' has no defined queue.
+ - Microservice 'Platform' has no defined queue.
 ```
 
 Validation is automatically triggered on startup via:
@@ -187,7 +182,7 @@ builder.Services
 | ------------------------ | ------------------------------------------------- |
 | Undefined microservice   | ❌ Access denied                                  |
 | Undefined table          | ❌ Access denied                                  |
-| Undefined action         | ✅ Allowed if table exists; inherits scope        |
+| Undefined action         | ❌ Access denied, unless the table lists no action |
 | Table marked `Public`    | 🟢 All CRUD actions are public unless overridden  |
 | Table marked `Private`   | 🔒 All CRUD actions are private unless overridden |
 | Action defined `Public`  | 🟢 Always public (overrides table)                |
@@ -245,6 +240,4 @@ Not every `IBusService` is an HTTP Gateway resource.
 | **Bus-only RPC** | `Friends.AreFriends`, managed Conversation ENSURE_* helpers | Called by game Consumers via Core `Platform*Client` on `platform_queue` — **do not** add HTTP actions |
 | **Internal catalog (not on bus)** | Cities, FriendStatuses, EventsUsersStatuses | Seed / FK helpers. Marked `[BusInternal]` in Platform.Consumer — excluded from Scrutor bus registration and **not** in GatewayRouting |
 
-Game remotes keep `contracts/federation.contract.json` in sync with the game microservice block in these appsettings files.
-
-There is **no** `template` microservice on the main Gateway. The Template scaffold uses compose DevGateway (`template_queue`) only — see Games.Template README.
+There is **no** `template` microservice on the main Gateway: the Template never announces itself.

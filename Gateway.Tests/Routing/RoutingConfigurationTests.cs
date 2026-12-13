@@ -2,6 +2,7 @@ using GamersCommunity.Core.Enums;
 using Gateway.Core;
 using Gateway.Validators;
 using Microsoft.Extensions.Options;
+using Serilog.Core;
 
 namespace Gateway.Tests.Routing;
 
@@ -17,7 +18,8 @@ public class RoutingConfigurationTests
         var settings = RoutingFiles.Load(file);
 
         Assert.True(new GatewayRoutingValidator().Validate(null, settings).Succeeded);
-        Assert.Contains(settings.Microservices, m => m.Id == "platform");
+        // Games register themselves at runtime: naming one here would bring back a dependency on it.
+        Assert.Equal("platform", Assert.Single(settings.Microservices).Id);
         Assert.All(settings.Microservices, m => Assert.NotEmpty(m.Resources));
     }
 
@@ -34,7 +36,7 @@ public class RoutingConfigurationTests
     public void Data_writes_are_never_public(string file)
     {
         var settings = RoutingFiles.Load(file);
-        var router = new GatewayRouter(Options.Create(settings));
+        var router = new GatewayRouter(Options.Create(settings), new GameRouteRegistry(Options.Create(settings), Logger.None));
 
         var publicWrites =
             from ms in settings.Microservices

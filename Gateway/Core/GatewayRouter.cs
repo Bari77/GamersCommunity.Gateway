@@ -19,12 +19,13 @@ namespace Gateway.Core;
 /// <item><description>Check whether an action is authorized for a specific resource and microservice.</description></item>
 /// </list>
 /// </remarks>
-public sealed class GatewayRouter(IOptions<GatewayRoutingSettings> options) : IGatewayRouter
+public sealed class GatewayRouter(IOptions<GatewayRoutingSettings> options, GameRouteRegistry games) : IGatewayRouter
 {
     private readonly GatewayRoutingSettings _settings = options.Value;
 
     /// <inheritdoc/>
-    public IReadOnlyCollection<string> GetRegisteredMicroservices() => _settings.Microservices.Select(m => m.Id).ToList().AsReadOnly();
+    public IReadOnlyCollection<string> GetRegisteredMicroservices() =>
+        _settings.Microservices.Concat(games.Routes).Select(m => m.Id).ToList().AsReadOnly();
 
     /// <inheritdoc/>
     public string? ResolveQueue(string microservice) => GetMicroservice(microservice)!.Queue;
@@ -72,7 +73,8 @@ public sealed class GatewayRouter(IOptions<GatewayRoutingSettings> options) : IG
 
     private MicroserviceRoute? GetMicroservice(string id, bool throwIfNotFound = true)
     {
-        var ms = _settings.Microservices.FirstOrDefault(x => x.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        var ms = _settings.Microservices.FirstOrDefault(x => x.Id.Equals(id, StringComparison.OrdinalIgnoreCase))
+            ?? games.Find(id);
 
         if (ms == null && throwIfNotFound)
         {

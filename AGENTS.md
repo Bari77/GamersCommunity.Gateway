@@ -10,7 +10,6 @@ Shared module: [`AgentKit/`](AgentKit/) → [GamersCommunity.AgentKit](https://g
 ## Repo-specific
 
 - Routing tables in `appsettings*.json`: keep Public/Private scopes intentional.
-- Align new resources with existing games and Template shapes; keep `contracts/federation.contract.json` in sync per game.
-- Do **not** register a `template` microservice on the main Gateway.
+- Never name a game here: games announce their own routes (`docs/ROUTING.md`).
 - Bus-only Platform RPC stays off HTTP — see `docs/ROUTING.md`.
 - Prefer **GamersCommunity.Core** for shared helpers.

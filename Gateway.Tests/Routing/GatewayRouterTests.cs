@@ -4,12 +4,13 @@ using Gateway.Configuration;
 using Gateway.Core;
 using Gateway.Enums;
 using Microsoft.Extensions.Options;
+using Serilog.Core;
 
 namespace Gateway.Tests.Routing;
 
 public class GatewayRouterTests
 {
-    private readonly GatewayRouter _router = new(Options.Create(new GatewayRoutingSettings
+    private readonly GatewayRouter _router = CreateRouter(new GatewayRoutingSettings
     {
         Microservices =
         [
@@ -41,7 +42,7 @@ public class GatewayRouterTests
                 Resources = [new ResourceRoute { Name = "Inherits", Type = BusServiceTypeEnum.DATA }],
             },
         ],
-    }));
+    });
 
     [Theory]
     [InlineData("closed", "Inherits", "List", false)]
@@ -81,5 +82,11 @@ public class GatewayRouterTests
         Assert.Equal("Microservice not found.", Assert.Throws<NotFoundException>(() => _router.ResolveQueue("nope")).Message);
         Assert.Throws<NotFoundException>(() => _router.IsResourceAllowed("nope", "Mixed"));
         Assert.Equal("Resource not found.", Assert.Throws<NotFoundException>(() => _router.ResolveType("closed", "nope")).Message);
+    }
+
+    private static GatewayRouter CreateRouter(GatewayRoutingSettings settings)
+    {
+        var options = Options.Create(settings);
+        return new GatewayRouter(options, new GameRouteRegistry(options, Logger.None));
     }
 }

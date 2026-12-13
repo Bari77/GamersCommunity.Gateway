@@ -116,19 +116,23 @@ public sealed class RealtimeEventsWorkerTests : IAsyncLifetime
     }
 
     [RabbitFact]
-    public async Task Lfg_messages_reach_the_hub_of_their_game()
+    public async Task Lfg_messages_reach_the_followers_of_their_game_untouched()
     {
         StartGateway();
-        await using var wow = new HubClient(_factory!, "hubs/wow-lfg", "lfg.message.created");
-        await using var lol = new HubClient(_factory!, "hubs/lol-lfg", "lfg.message.created");
-        await wow.StartAsync();
-        await lol.StartAsync();
+        await using var chess = new HubClient(_factory!, "hubs/lfg?game=chessarena", "lfg.message.created");
+        await using var other = new HubClient(_factory!, "hubs/lfg?game=othergame", "lfg.message.created");
+        await chess.StartAsync();
+        await other.StartAsync();
 
-        await PublishAsync(Lfg("leagueoflegends", "lol body"));
-        await PublishAsync(Lfg("worldofwarcraft", "wow body"));
+        await PublishAsync(Lfg("", "no game"));
+        await PublishAsync(Lfg("othergame", "other body"));
+        await PublishAsync(Lfg("chessarena", "chess body"));
 
-        Assert.Equal("lol body", (await lol.ReceiveAsync()).GetProperty("body").GetString());
-        Assert.Equal("wow body", (await wow.ReceiveAsync()).GetProperty("body").GetString());
+        var received = await chess.ReceiveAsync();
+        Assert.Equal("chess body", received.GetProperty("body").GetString());
+        Assert.Equal(1800, received.GetProperty("gameSpecificRating").GetInt32());
+        Assert.Equal("2026-01-02T03:04:05.0000000Z", received.GetProperty("creationDate").GetString());
+        Assert.Equal("other body", (await other.ReceiveAsync()).GetProperty("body").GetString());
     }
 
     [RabbitFact]
@@ -149,7 +153,7 @@ public sealed class RealtimeEventsWorkerTests : IAsyncLifetime
     {
         Type = "lfg.message.created",
         Game = game,
-        Message = new { PublicId, Kind = "lfg", Body = body, CreationDate },
+        Message = new { PublicId, Kind = "lfg", Body = body, GameSpecificRating = 1800, CreationDate },
     };
 
     private void StartGateway()

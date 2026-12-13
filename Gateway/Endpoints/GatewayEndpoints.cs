@@ -43,6 +43,7 @@ public static class GatewayEndpoints
                 sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<RabbitMQSettings>>(),
                 sp.GetRequiredService<Serilog.ILogger>(),
                 new RabbitRpcClientOptions { RequireActiveConsumer = true }));
+        services.AddSingleton<GameRouteRegistry>();
         services.AddSingleton<IGatewayRouter, GatewayRouter>();
         return services;
     }

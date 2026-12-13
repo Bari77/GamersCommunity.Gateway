@@ -2,8 +2,10 @@ namespace Gateway.Realtime;
 
 public static class RealtimeGroups
 {
-    public const string WowLfgGlobal = "wow:lfg:global";
-    public const string LolLfgGlobal = "lol:lfg:global";
+    /// <summary>
+    /// Visitors following the looking-for-group feed of a game, by microservice id.
+    /// </summary>
+    public static string Lfg(string game) => $"lfg:{game.ToLowerInvariant()}";
 
     public static string User(string keycloakSubject)
     {

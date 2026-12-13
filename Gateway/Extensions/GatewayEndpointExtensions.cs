@@ -25,6 +25,10 @@ public static class GatewayEndpointExtensions
             }
 
             var router = context.HttpContext.RequestServices.GetRequiredService<IGatewayRouter>();
+            // Declared resources only open their declared actions, for signed-in users too.
+            if (action is not null && router.IsResourceAllowed(ms, table) && !router.IsActionAllowed(ms, table, action))
+                return Results.Unauthorized();
+
             var isPublic = router.IsPublic(ms, table, action);
 
             var result = await context.HttpContext.AuthenticateAsync();

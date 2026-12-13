@@ -62,8 +62,8 @@ public class GatewayFactory : WebApplicationFactory<APIGateway.Program>
 
             if (!RunRealtimeWorker)
             {
-                services.Remove(services.Single(d =>
-                    d.ServiceType == typeof(IHostedService) && d.ImplementationType == typeof(RealtimeEventsWorker)));
+                foreach (var worker in new[] { typeof(RealtimeEventsWorker), typeof(GameAnnouncementsSubscriber), typeof(GameCatalogSubscriber) })
+                    services.Remove(services.Single(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType == worker));
             }
         });
     }

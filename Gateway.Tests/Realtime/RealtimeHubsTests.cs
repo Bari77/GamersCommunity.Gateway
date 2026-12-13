@@ -41,18 +41,19 @@ public sealed class RealtimeHubsTests : IDisposable
     }
 
     [Fact]
-    public async Task Lfg_hubs_are_public_and_join_their_own_group()
+    public async Task Lfg_hub_is_public_and_separates_the_games()
     {
-        await using var wow = new HubClient(_factory, "hubs/wow-lfg", "ping");
-        await using var lol = new HubClient(_factory, "hubs/lol-lfg", "ping");
-        await wow.StartAsync();
-        await lol.StartAsync();
+        await using var chess = new HubClient(_factory, "hubs/lfg?game=chessarena", "ping");
+        await using var other = new HubClient(_factory, "hubs/lfg?game=OtherGame", "ping");
+        await chess.StartAsync();
+        await other.StartAsync();
 
-        await _factory.Services.GetRequiredService<IHubContext<WowLfgHub>>().Clients.Group("wow:lfg:global").SendAsync("ping", "wow");
-        await _factory.Services.GetRequiredService<IHubContext<LolLfgHub>>().Clients.Group("lol:lfg:global").SendAsync("ping", "lol");
+        var hub = _factory.Services.GetRequiredService<IHubContext<LfgHub>>();
+        await hub.Clients.Group(RealtimeGroups.Lfg("ChessArena")).SendAsync("ping", "chess");
+        await hub.Clients.Group(RealtimeGroups.Lfg("othergame")).SendAsync("ping", "other");
 
-        Assert.Equal("wow", (await wow.ReceiveAsync()).GetString());
-        Assert.Equal("lol", (await lol.ReceiveAsync()).GetString());
+        Assert.Equal("chess", (await chess.ReceiveAsync()).GetString());
+        Assert.Equal("other", (await other.ReceiveAsync()).GetString());
     }
 
     [Theory]

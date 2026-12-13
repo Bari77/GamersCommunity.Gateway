@@ -17,8 +17,7 @@ namespace Gateway.Realtime;
 public sealed class RealtimeEventsWorker(
     IOptions<RabbitMQSettings> opts,
     IHubContext<MessengerHub> hubContext,
-    IHubContext<WowLfgHub> wowLfgHubContext,
-    IHubContext<LolLfgHub> lolLfgHubContext,
+    IHubContext<LfgHub> lfgHubContext,
     ILogger logger) : BackgroundService
 {
     private static readonly JsonSerializerOptions JsonOpts = new()
@@ -290,36 +289,14 @@ public sealed class RealtimeEventsWorker(
     private async Task DispatchLfgMessageCreatedAsync(string json, CancellationToken ct)
     {
         var evt = JsonSerializer.Deserialize<LfgMessageCreatedRealtimeEvent>(json, JsonOpts);
-        if (evt?.Message is null || evt.Message.PublicId == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(evt?.Game) || evt.Message.ValueKind != JsonValueKind.Object)
         {
             logger.Warning("Invalid lfg.message.created realtime payload.");
             return;
         }
 
-        var payload = new
-        {
-            publicId = evt.Message.PublicId,
-            kind = string.IsNullOrWhiteSpace(evt.Message.Kind) ? "lfg" : evt.Message.Kind,
-            body = evt.Message.Body,
-            senderNickname = evt.Message.SenderNickname,
-            senderDiscriminator = evt.Message.SenderDiscriminator,
-            playerPublicId = evt.Message.PlayerPublicId,
-            platformUserPublicId = evt.Message.PlatformUserPublicId,
-            senderAvatarUrl = evt.Message.SenderAvatarUrl,
-            creationDate = UtcDateTimeJsonConverter.AsUtc(evt.Message.CreationDate),
-        };
-
-        var game = string.IsNullOrWhiteSpace(evt.Game) ? "worldofwarcraft" : evt.Game;
-        if (string.Equals(game, "leagueoflegends", StringComparison.OrdinalIgnoreCase))
-        {
-            await lolLfgHubContext.Clients
-                .Group(RealtimeGroups.LolLfgGlobal)
-                .SendAsync(RealtimeHubMethods.LfgMessageCreated, payload, ct);
-            return;
-        }
-
-        await wowLfgHubContext.Clients
-            .Group(RealtimeGroups.WowLfgGlobal)
-            .SendAsync(RealtimeHubMethods.LfgMessageCreated, payload, ct);
+        await lfgHubContext.Clients
+            .Group(RealtimeGroups.Lfg(evt.Game))
+            .SendAsync(RealtimeHubMethods.LfgMessageCreated, evt.Message, ct);
     }
 }

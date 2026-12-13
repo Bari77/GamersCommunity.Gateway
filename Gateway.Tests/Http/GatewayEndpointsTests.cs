@@ -137,6 +137,8 @@ public sealed class GatewayEndpointsTests : IDisposable
     [InlineData("POST", "/api/platform/Nope/actions/Touch")]
     [InlineData("POST", "/api/platform/Nope/1/actions/Touch")]
     [InlineData("POST", "/api/platform/Nope/" + PublicId + "/actions/Touch")]
+    [InlineData("DELETE", "/api/platform/Countries/1")]
+    [InlineData("POST", "/api/platform/GameTypes")]
     [InlineData("POST", "/api/platform/Users/actions/Sanctions")]
     [InlineData("POST", "/api/platform/Users/1/actions/Sanctions")]
     [InlineData("POST", "/api/platform/Users/" + PublicId + "/actions/Sanctions")]
@@ -235,7 +237,7 @@ public sealed class GatewayEndpointsTests : IDisposable
         var platform = check.GetProperty("Data").GetProperty("platform");
         Assert.Equal(overall, platform.GetProperty("Status").GetString());
         Assert.Equal(db, platform.GetProperty("Db").GetString());
-        Assert.Equal(3, _factory.Rpc.Calls.Count);
+        Assert.Single(_factory.Rpc.Calls);
         Assert.All(_factory.Rpc.Calls, call =>
         {
             Assert.Equal(BusServiceTypeEnum.INFRA, call.Message.Type);
