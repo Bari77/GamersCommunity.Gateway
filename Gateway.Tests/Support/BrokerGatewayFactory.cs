@@ -10,6 +10,11 @@ namespace Gateway.Tests.Support;
 /// </summary>
 public sealed class BrokerGatewayFactory : GatewayFactory
 {
+    /// <summary>
+    /// Gateways share one realtime queue: two running at once would take each other's events.
+    /// </summary>
+    public const string Collection = "Broker";
+
     public static RabbitMQSettings Broker => new()
     {
         Hostname = RabbitFactAttribute.Host ?? throw new InvalidOperationException("RABBITMQ_TEST_HOST is required in CI."),

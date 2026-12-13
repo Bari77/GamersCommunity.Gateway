@@ -9,6 +9,7 @@ namespace Gateway.Tests.Realtime;
 /// <summary>
 /// Broker to browser: an event published by a microservice crosses RabbitMQ, the worker and SignalR.
 /// </summary>
+[Collection(BrokerGatewayFactory.Collection)]
 public sealed class RealtimeEventsWorkerTests : IAsyncLifetime
 {
     private static readonly Guid PublicId = Guid.Parse("7d1f1b1e-6c0f-4c55-9d11-0a6f0f1f2a3b");

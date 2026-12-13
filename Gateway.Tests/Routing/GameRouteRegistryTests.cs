@@ -11,6 +11,7 @@ using Serilog.Core;
 
 namespace Gateway.Tests.Routing;
 
+[Collection(BrokerGatewayFactory.Collection)]
 public sealed class GameRouteRegistryTests
 {
     private static readonly GameManifest Chess = new()
