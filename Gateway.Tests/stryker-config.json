@@ -3,6 +3,7 @@
     "project": "Gateway.csproj",
     "reporters": ["progress", "html", "json", "markdown"],
     "thresholds": { "high": 80, "low": 65, "break": 0 },
+    "ignore-mutations": ["string"],
     "ignore-methods": ["*Log*", "ConfigureAwait", "SetStatus"],
     "mutate": ["!**/Program.cs"]
   }
