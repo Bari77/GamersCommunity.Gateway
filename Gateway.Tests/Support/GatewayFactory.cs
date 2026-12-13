@@ -1,7 +1,7 @@
 using System.Net.Http.Headers;
 using GamersCommunity.Core.Rabbit;
+using Gateway.Abstractions;
 using Gateway.Realtime;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -13,7 +13,7 @@ namespace Gateway.Tests.Support;
 
 /// <summary>
 /// Boots the real Gateway (<c>Program</c>, <c>appsettings.Docker.json</c>, middleware, auth, SignalR)
-/// in memory. Only the edges are replaced: the RabbitMQ RPC client and the OIDC backchannel.
+/// in memory. Only the edges are replaced: the RabbitMQ RPC client and the Google token check.
 /// </summary>
 public class GatewayFactory : WebApplicationFactory<APIGateway.Program>
 {
@@ -24,9 +24,6 @@ public class GatewayFactory : WebApplicationFactory<APIGateway.Program>
         ClientOptions.BaseAddress = new Uri("https://localhost");
         ClientOptions.AllowAutoRedirect = false;
     }
-
-    public TestIdentityProvider IdentityProvider { get; } =
-        new("http://host.containers.internal:9000/application/o/gc-front/");
 
     public FakeRabbitRpcClient Rpc { get; } = new();
 
@@ -46,19 +43,11 @@ public class GatewayFactory : WebApplicationFactory<APIGateway.Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Docker");
+        builder.UseSetting("AppSettings:Auth:SigningKey", TestTokens.SigningKey);
         builder.ConfigureTestServices(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<IRabbitRpcClient>(Rpc));
-            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
-            {
-                options.BackchannelHttpHandler = IdentityProvider;
-                options.Backchannel = new HttpClient(IdentityProvider, disposeHandler: false);
-                options.ConfigurationManager = new Microsoft.IdentityModel.Protocols.ConfigurationManager<
-                    Microsoft.IdentityModel.Protocols.OpenIdConnect.OpenIdConnectConfiguration>(
-                    options.MetadataAddress,
-                    new Microsoft.IdentityModel.Protocols.OpenIdConnect.OpenIdConnectConfigurationRetriever(),
-                    new Microsoft.IdentityModel.Protocols.HttpDocumentRetriever(options.Backchannel) { RequireHttps = false });
-            });
+            services.Replace(ServiceDescriptor.Singleton<IGoogleTokenVerifier>(new FakeGoogleTokenVerifier()));
 
             if (!RunRealtimeWorker)
             {

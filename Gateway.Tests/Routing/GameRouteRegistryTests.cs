@@ -52,7 +52,7 @@ public sealed class GameRouteRegistryTests
         using var factory = new GatewayFactory();
         Open(factory);
         using var visitor = factory.CreateClient(token: null);
-        using var player = factory.CreateClient(factory.IdentityProvider.CreateToken());
+        using var player = factory.CreateClient(TestTokens.Create());
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.PostAsync("/api/chessarena/Clubs", new StringContent("{}"))).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.DeleteAsync("/api/chessarena/Clubs/1")).StatusCode);

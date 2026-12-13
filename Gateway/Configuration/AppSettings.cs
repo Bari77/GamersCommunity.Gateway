@@ -5,7 +5,7 @@ namespace Gateway.Configuration;
 /// </summary>
 public sealed class AppSettings
 {
-    public required OidcSettings Oidc { get; set; }
+    public AuthSettings Auth { get; set; } = new();
 
     /// <summary>
     /// Allowed origins

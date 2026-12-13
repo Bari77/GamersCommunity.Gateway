@@ -1,6 +1,6 @@
 using System.Net;
-using System.Security.Cryptography;
 using Gateway.Tests.Support;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Gateway.Tests.Http;
@@ -53,6 +53,7 @@ public sealed class GatewayAuthenticationTests : IDisposable
     [InlineData("GET", "/api/platform/Friends/1")]
     [InlineData("PUT", "/api/platform/Friends/1")]
     [InlineData("DELETE", "/api/platform/Friends/1")]
+    [InlineData("POST", "/api/platform/Users/actions/Load")]
     [InlineData("POST", "/api/platform/Users/actions/Touch")]
     [InlineData("POST", "/api/platform/Users/1/actions/Touch")]
     public async Task Every_private_verb_refuses_an_anonymous_caller(string method, string url)
@@ -67,43 +68,36 @@ public sealed class GatewayAuthenticationTests : IDisposable
     }
 
     [Fact]
-    public async Task Username_falls_back_to_the_display_name()
-    {
-        var token = _factory.IdentityProvider.CreateToken(claims: new Dictionary<string, object> { ["name"] = "Display Name" });
-
-        Assert.Equal(HttpStatusCode.OK, await CallAsync(token));
-
-        Assert.Equal("Display Name", _factory.Rpc.SingleCall.Message.Caller?.Username);
-    }
-
-    [Theory]
-    [InlineData("account")]
-    [InlineData("gc-front")]
-    [InlineData("gc-gateway-api")]
-    public async Task Accepts_every_configured_audience(string audience)
-    {
-        Assert.Equal(HttpStatusCode.OK, await CallAsync(_factory.IdentityProvider.CreateToken(audience: audience)));
-    }
-
-    [Fact]
     public async Task Refuses_another_audience() =>
-        Assert.Equal(HttpStatusCode.Unauthorized, await CallAsync(_factory.IdentityProvider.CreateToken(audience: "other")));
+        Assert.Equal(HttpStatusCode.Unauthorized, await CallAsync(TestTokens.Create(audience: "other")));
 
     [Fact]
     public async Task Refuses_another_issuer() =>
-        Assert.Equal(HttpStatusCode.Unauthorized, await CallAsync(_factory.IdentityProvider.CreateToken(issuer: "https://evil.example/")));
+        Assert.Equal(HttpStatusCode.Unauthorized, await CallAsync(TestTokens.Create(issuer: "https://evil.example/")));
 
     [Fact]
     public async Task Refuses_an_expired_token() =>
-        Assert.Equal(HttpStatusCode.Unauthorized, await CallAsync(_factory.IdentityProvider.CreateToken(expires: DateTime.UtcNow.AddMinutes(-10))));
+        Assert.Equal(HttpStatusCode.Unauthorized, await CallAsync(TestTokens.Create(expires: DateTime.UtcNow.AddMinutes(-10))));
 
     [Fact]
     public async Task Refuses_a_token_signed_by_another_key()
     {
-        using var rsa = RSA.Create(2048);
-        var forged = new RsaSecurityKey(rsa) { KeyId = "test-key" };
+        const string forged = "another-signing-key-of-at-least-32-bytes";
 
-        Assert.Equal(HttpStatusCode.Unauthorized, await CallAsync(_factory.IdentityProvider.CreateToken(signingKey: forged)));
+        Assert.Equal(HttpStatusCode.Unauthorized, await CallAsync(TestTokens.Create(signingKey: forged)));
+    }
+
+    [Fact]
+    public async Task Refuses_an_unsigned_token()
+    {
+        var unsigned = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = TestTokens.Issuer,
+            Audience = TestTokens.Issuer,
+            Expires = DateTime.UtcNow.AddMinutes(10),
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await CallAsync(unsigned));
     }
 
     [Fact]
@@ -115,42 +109,26 @@ public sealed class GatewayAuthenticationTests : IDisposable
     {
         using var client = _factory.CreateClient(token: null);
 
-        using var response = await client.GetAsync($"{PrivateUrl}?access_token={_factory.IdentityProvider.CreateToken()}");
+        using var response = await client.GetAsync($"{PrivateUrl}?access_token={TestTokens.Create()}");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task Forwards_the_caller_identity_and_roles_from_the_token()
+    public async Task Forwards_the_caller_identity_from_the_token()
     {
-        var token = _factory.IdentityProvider.CreateToken(
-            subject: "abc-subject",
-            claims: new Dictionary<string, object>
-            {
-                ["email"] = "player@example.test",
-                ["preferred_username"] = "Éowyn",
-                ["groups"] = new[] { "gc-admins", "gc-moderators" },
-                ["realm_access"] = new Dictionary<string, object> { ["roles"] = new[] { "staff" } },
-                ["resource_access"] = new Dictionary<string, object>
-                {
-                    ["gc-front"] = new Dictionary<string, object> { ["roles"] = new[] { "editor" } },
-                },
-            });
-
-        Assert.Equal(HttpStatusCode.OK, await CallAsync(token));
+        Assert.Equal(HttpStatusCode.OK, await CallAsync(TestTokens.Create(subject: "abc-subject", email: "player@example.test")));
 
         var caller = _factory.Rpc.SingleCall.Message.Caller;
         Assert.NotNull(caller);
         Assert.Equal("abc-subject", caller.Subject);
         Assert.Equal("player@example.test", caller.Email);
-        Assert.Equal("Éowyn", caller.Username);
-        Assert.Equal(["gc-admins", "gc-front:editor", "gc-moderators", "realm:staff"], caller.Roles.Order(StringComparer.Ordinal));
     }
 
     [Fact]
     public async Task Public_route_still_identifies_a_signed_in_caller()
     {
-        using var client = _factory.CreateClient(_factory.IdentityProvider.CreateToken(subject: "abc-subject"));
+        using var client = _factory.CreateClient(TestTokens.Create(subject: "abc-subject"));
 
         using var response = await client.GetAsync("/api/platform/Countries");
 

@@ -32,7 +32,7 @@ public sealed class GatewayEndpointsTests : IDisposable
     {
         const string body = """{"nickname":"Éowyn","note":"a \"quoted\" value"}""";
         _factory.Rpc.Reply = _ => """{"publicId":"abc","title":"Été"}""";
-        using var client = _factory.CreateClient(_factory.IdentityProvider.CreateToken());
+        using var client = _factory.CreateClient(TestTokens.Create());
         using var request = new HttpRequestMessage(new HttpMethod(method), url);
         if (hasBody)
         {
@@ -60,7 +60,7 @@ public sealed class GatewayEndpointsTests : IDisposable
     [InlineData("/api/platform/Friends/" + PublicId, null, PublicId)]
     public async Task Delete_answers_no_content(string url, int? id, string? publicId)
     {
-        using var client = _factory.CreateClient(_factory.IdentityProvider.CreateToken());
+        using var client = _factory.CreateClient(TestTokens.Create());
 
         using var response = await client.DeleteAsync(url);
 
@@ -83,7 +83,7 @@ public sealed class GatewayEndpointsTests : IDisposable
     public async Task Create_answers_created_with_the_resource_location(string reply, string? createdId)
     {
         _factory.Rpc.Reply = _ => reply;
-        using var client = _factory.CreateClient(_factory.IdentityProvider.CreateToken());
+        using var client = _factory.CreateClient(TestTokens.Create());
 
         using var response = await client.PostAsync("/api/platform/Friends", new StringContent("{}"));
 
@@ -117,7 +117,7 @@ public sealed class GatewayEndpointsTests : IDisposable
     [Fact]
     public async Task Unknown_microservice_is_not_found()
     {
-        using var client = _factory.CreateClient(_factory.IdentityProvider.CreateToken());
+        using var client = _factory.CreateClient(TestTokens.Create());
 
         using var response = await client.GetAsync("/api/nope/Friends");
 
@@ -144,7 +144,7 @@ public sealed class GatewayEndpointsTests : IDisposable
     [InlineData("POST", "/api/platform/Users/" + PublicId + "/actions/Sanctions")]
     public async Task Undeclared_resources_and_bus_only_actions_never_reach_the_bus(string method, string url)
     {
-        using var client = _factory.CreateClient(_factory.IdentityProvider.CreateToken());
+        using var client = _factory.CreateClient(TestTokens.Create());
         using var request = new HttpRequestMessage(new HttpMethod(method), url);
 
         using var response = await client.SendAsync(request);

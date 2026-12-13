@@ -168,7 +168,7 @@ public sealed class RealtimeEventsWorkerTests : IAsyncLifetime
     {
         StartGateway();
         var client = new HubClient(
-            _factory!, $"hubs/messenger?access_token={_factory!.IdentityProvider.CreateToken(subject: subject)}", method);
+            _factory!, $"hubs/messenger?access_token={TestTokens.Create(subject: subject)}", method);
         await client.StartAsync();
         return client;
     }

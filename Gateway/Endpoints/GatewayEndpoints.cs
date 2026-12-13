@@ -6,8 +6,6 @@ using GamersCommunity.Core.Rabbit;
 using Gateway.Abstractions;
 using Gateway.Core;
 using Gateway.Extensions;
-using Gateway.Security;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
@@ -36,7 +34,6 @@ public static class GatewayEndpoints
     public static IServiceCollection AddGatewayServices(this IServiceCollection services)
     {
         services.AddOptions();
-        services.AddScoped<IClaimsTransformation, OidcClaimsTransformation>();
         services.AddSingleton<Serilog.ILogger>(sp => Log.Logger);
         services.AddSingleton<IRabbitRpcClient>(sp =>
             new RabbitRpcClient(
@@ -468,14 +465,8 @@ public static class GatewayEndpoints
 
         return new CallerIdentity
         {
-            Subject = user.FindFirst("sub")?.Value
-                ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+            Subject = user.FindFirst("sub")?.Value,
             Email = user.FindFirst("email")?.Value
-                ?? user.FindFirst(ClaimTypes.Email)?.Value,
-            Username = user.FindFirst("preferred_username")?.Value
-                ?? user.FindFirst("name")?.Value
-                ?? user.Identity.Name,
-            Roles = user.FindAll(ClaimTypes.Role).Select(c => c.Value).ToArray()
         };
     }
 }

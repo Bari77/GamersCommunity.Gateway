@@ -1,0 +1,29 @@
+# Authentication
+
+Accounts live in Platform (ASP.NET Identity). The Gateway exposes the sign-in routes and signs the tokens.
+
+| Route                     | Body                                          | Answer                                                   |
+| ------------------------- | --------------------------------------------- | -------------------------------------------------------- |
+| `POST /api/auth/register` | `{ email, password }`                         | `{ accountId, accessToken, expiresIn }` and the `gc_refresh` cookie |
+| `POST /api/auth/login`    | `{ email, password }`                         | same                                                     |
+| `POST /api/auth/google`   | `{ credential, password? }` (Google ID token) | same                                                     |
+| `POST /api/auth/refresh`  | none, reads the cookie                        | same, or `204` without a valid session                   |
+| `POST /api/auth/logout`   | none, reads the cookie                        | `204`, the session is deleted                            |
+
+-   **Access token**: JWT of 15 minutes, sent as `Authorization: Bearer` (or `?access_token=` on `/hubs`). `sub` is the
+    account id, the only identity the consumers trust.
+-   **Refresh token**: opaque, 30 days after its last use, in an `HttpOnly` and `SameSite=Strict` cookie. Only its hash
+    is stored. The front and the Gateway must share the same site (`localhost`, or `*.example.com`).
+-   **Google**: when the email already has an account, the answer is `409 GOOGLE_LINK_REQUIRED`. The front sends the same
+    credential again with the password of the account, and both are linked.
+-   **Brute force**: 20 attempts per minute and per IP address, and 5 wrong passwords lock the account for 5 minutes.
+    Behind a reverse proxy that is not on the same host, declare it in `ForwardedHeadersOptions`, or every player shares
+    the address of the proxy.
+
+## Settings (`AppSettings:Auth`)
+
+| Key              | Role                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ |
+| `SigningKey`     | At least 32 bytes. Required: outside local development, set `AppSettings__Auth__SigningKey`. Never commit it. |
+| `GoogleClientId` | OAuth client id, the same as in the front. Google sign-in is refused while it is empty.                      |
+| `SecureCookie`   | `true` by default. `false` only for local development over HTTP.                                             |

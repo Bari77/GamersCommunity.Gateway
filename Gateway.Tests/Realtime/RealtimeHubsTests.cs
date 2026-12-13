@@ -28,7 +28,7 @@ public sealed class RealtimeHubsTests : IDisposable
     [Fact]
     public async Task Messenger_joins_the_user_group_with_the_token_of_the_query_string()
     {
-        var token = _factory.IdentityProvider.CreateToken(subject: Subject);
+        var token = TestTokens.Create(subject: Subject);
         await using var client = new HubClient(_factory, $"hubs/messenger?access_token={token}", "ping");
         await client.StartAsync();
 
