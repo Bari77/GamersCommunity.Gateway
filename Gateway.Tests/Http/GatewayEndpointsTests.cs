@@ -215,6 +215,19 @@ public sealed class GatewayEndpointsTests : IDisposable
         Assert.Equal("platform", Assert.Single(items, i => i.Value).Key);
     }
 
+    [Fact]
+    public async Task Tells_its_version_to_signed_in_readers_only()
+    {
+        using var anonymous = _factory.CreateClient(token: null);
+        using var signedIn = _factory.CreateClient(TestTokens.Create());
+
+        using var refused = await anonymous.GetAsync("/api/gateway/version");
+        using var json = JsonDocument.Parse(await signedIn.GetStringAsync("/api/gateway/version"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.Equal(GamersCommunity.Core.Hosting.ServiceVersion.Current, json.RootElement.GetProperty("version").GetString());
+    }
+
     [Theory]
     [InlineData("""{"status":2,"db":2}""", HttpStatusCode.OK, "Healthy", "Healthy")]
     [InlineData("""{"status":"Healthy","db":"Degraded"}""", HttpStatusCode.OK, "Healthy", "Degraded")]

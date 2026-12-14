@@ -23,7 +23,8 @@ RUN dotnet publish Gateway/Gateway.csproj -c Release -o /app/publish --no-restor
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 ARG VERSION=
 LABEL org.opencontainers.image.title="gamerscommunity-gateway" org.opencontainers.image.version="${VERSION}"
-ENV ASPNETCORE_ENVIRONMENT=Docker \
+ENV APP_VERSION="${VERSION}" \
+    ASPNETCORE_ENVIRONMENT=Docker \
     ASPNETCORE_HTTP_PORTS=8080
 WORKDIR /app
 RUN chown app:app /app

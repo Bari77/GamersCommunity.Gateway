@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using GamersCommunity.Core.Enums;
+using GamersCommunity.Core.Hosting;
 using GamersCommunity.Core.Rabbit;
 using Gateway.Abstractions;
 using Gateway.Core;
@@ -103,6 +104,10 @@ public static class GatewayEndpoints
                 },
                 JsonOpts);
         }).AllowAnonymous();
+
+        // Signed-in readers only: the administration dashboard shows it, nobody else needs it.
+        app.MapGet("/api/gateway/version", () => Results.Json(new { version = ServiceVersion.Current }, JsonOpts))
+            .RequireAuthorization();
 
         app.MapPost("/api/{ms}/{resource}", async (
             string ms,
