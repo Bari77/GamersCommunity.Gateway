@@ -11,8 +11,8 @@ namespace Gateway.Core;
 /// Routes of the games that are running, kept in memory.
 /// </summary>
 /// <remarks>
-/// A game is reachable only when it announced its manifest <b>and</b> the Platform lists it as enabled. Both are
-/// repeated every few seconds, so a restarted Gateway fills itself again. A game that goes silent keeps its routes:
+/// A game is reachable only when it announced its manifest <b>and</b> the Platform lists it as enabled. The Gateway
+/// asks for both when it starts (and they are repeated every few minutes), so a restarted Gateway fills itself again. A game that goes silent keeps its routes:
 /// its calls then fail as unavailable, they do not disappear.
 /// </remarks>
 public sealed class GameRouteRegistry(IOptions<GatewayRoutingSettings> options, ILogger logger)

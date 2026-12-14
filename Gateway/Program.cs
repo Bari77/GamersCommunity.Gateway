@@ -1,3 +1,4 @@
+using GamersCommunity.Core.Events;
 using GamersCommunity.Core.Logging;
 using GamersCommunity.Core.Rabbit;
 using GamersCommunity.Core.Serialization;
@@ -83,6 +84,7 @@ public class Program
                 options.PayloadSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
             });
             builder.Services.AddHostedService<RealtimeEventsWorker>();
+            builder.Services.AddSingleton<IIntegrationEventPublisher, RabbitIntegrationEventPublisher>();
             builder.Services.AddHostedService<GameAnnouncementsSubscriber>();
             builder.Services.AddHostedService<GameCatalogSubscriber>();
 
