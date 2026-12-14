@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+**/TestResults/
+**/StrykerOutput/
+.git/
+.github/
+AgentKit/
+Gateway.Tests/

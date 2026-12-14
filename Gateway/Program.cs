@@ -51,6 +51,14 @@ public class Program
             builder.Services.Configure<ForwardedHeadersOptions>(o =>
             {
                 o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+                // Behind the reverse proxy the Gateway is reachable only on the container network: trust its headers,
+                // otherwise every client shares the proxy's address and the rate limiter throttles them together.
+                if (builder.Configuration.GetValue<bool>("ForwardedHeaders:TrustAllProxies"))
+                {
+                    o.KnownIPNetworks.Clear();
+                    o.KnownProxies.Clear();
+                }
             });
 
             #endregion
@@ -90,21 +98,12 @@ public class Program
                     .AllowCredentials());
             });
 
-            if (builder.Environment.IsEnvironment("Docker"))
-            {
-                builder.WebHost.UseUrls("http://0.0.0.0:8080", "https://0.0.0.0:8081");
-            }
-
             var app = builder.Build();
 
             app.UseMiddleware<ExceptionHandlingMiddleware>();
 
+            // TLS ends at the reverse proxy: the Gateway itself only speaks HTTP (:5000 locally, :8080 in its image).
             app.UseForwardedHeaders();
-            // Local `dotnet run` binds HTTP :5000 only; HTTPS redirect is for container/prod.
-            if (builder.Environment.IsEnvironment("Docker"))
-            {
-                app.UseHttpsRedirection();
-            }
 
             app.UseCors("cors_policy");
 

@@ -44,6 +44,9 @@ public class GatewayFactory : WebApplicationFactory<APIGateway.Program>
     {
         builder.UseEnvironment("Docker");
         builder.UseSetting("AppSettings:Auth:SigningKey", TestTokens.SigningKey);
+
+        // The Docker settings leave the origins to the deployment; the tests stand for one front.
+        builder.UseSetting("AppSettings:AllowedOrigins:0", AllowedOrigin);
         builder.ConfigureTestServices(services =>
         {
             services.Replace(ServiceDescriptor.Singleton<IRabbitRpcClient>(Rpc));

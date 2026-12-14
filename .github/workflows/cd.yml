@@ -1,0 +1,38 @@
+name: CD
+
+# staging/x.y.z → gateway:x.y.z-staging + :staging · release/x.y.z → gateway:x.y.z + :latest
+# The shared workflow lives in GamersCommunity.DevKit (docs/DEPLOYMENT.md).
+
+on:
+  push:
+    tags:
+      - "staging/*"
+      - "release/*"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        type: choice
+        options: [staging, release]
+      version:
+        description: SemVer x.y.z
+        required: true
+        type: string
+
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Gateway {0} {1}', inputs.environment, inputs.version) || github.ref_name }}
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  docker:
+    uses: Bari77/GamersCommunity.DevKit/.github/workflows/docker-release.yml@main
+    with:
+      registry: ${{ vars.REGISTRY }}
+      environment: ${{ inputs.environment }}
+      version: ${{ inputs.version }}
+      images: >-
+        [{"name": "gateway", "dockerfile": "Dockerfile"}]
+    secrets: inherit
