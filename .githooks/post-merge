@@ -1,0 +1,10 @@
+#!/bin/sh
+# AgentKit post-merge hook: keeps the AgentKit submodule and the synced Claude Code setup current.
+# Synced from GamersCommunity.AgentKit/githooks by sync-claude.mjs; git finds it through core.hooksPath=.githooks.
+# Set AGENTKIT_NO_AUTO_UPDATE=1 to turn it off on this machine.
+[ "$AGENTKIT_NO_AUTO_UPDATE" = "1" ] && exit 0
+command -v node >/dev/null 2>&1 || exit 0
+[ -f AgentKit/scripts/agentkit-update.mjs ] || git submodule update --init AgentKit >/dev/null 2>&1
+[ -f AgentKit/scripts/agentkit-update.mjs ] || exit 0
+node AgentKit/scripts/agentkit-update.mjs --from-hook
+exit 0

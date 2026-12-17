@@ -9,7 +9,7 @@ Rules marked **(hook)** are enforced by `.claude/hooks/agentkit/guard.mjs`: the 
 - **Never start long-lived servers** **(hook)**: no `dotnet run` / `dotnet watch`, `npm start` / `npm run start|serve|dev`, `ng serve`, `docker compose up`. The developer owns terminals. One-shot `dotnet build` / `dotnet test` / `npm ci` / `npm test` / `ng build` are fine.
 - **Commit or push only when the developer explicitly asked** **(hook: confirmation prompt)**. Never amend, rebase or force-push shared history unless asked.
 - **No `postinstall` / `preinstall` hacks** that rewrite another package or patch `node_modules` **(hook)**.
-- Never edit `.claude/settings*.json`, `.claude/hooks/agentkit/` or `.claude/rules/agentkit/` in a product repo **(hook)**: they come from AgentKit.
+- Never edit `.claude/settings*.json`, `.claude/hooks/agentkit/`, `.claude/rules/agentkit/` or `.githooks/` in a product repo **(hook)**: they come from AgentKit, and `git pull` keeps them current.
 - Search **Games.Template**, the sibling game, **Core** and **DevKit** before inventing a new pattern. Prefer extracting structural twins over copy-paste across LoL ↔ WoW ↔ Template.
 - Prefer small, reviewable changes that match existing patterns; no big-bang rewrites.
 - After a change, the one lint command is `./scripts/Lint-Workspace.ps1` in **GamersCommunity.Local** (`-Only <Repo>` to scope).

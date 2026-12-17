@@ -13,17 +13,26 @@ import { spawnSync } from "node:child_process";
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const marker = join(root, "AgentKit", "ENGINEERING_STANDARDS.md");
 
-if (!existsSync(join(root, ".gitmodules")) || existsSync(marker)) process.exit(0);
+if (!existsSync(join(root, ".gitmodules"))) process.exit(0);
+const wasPresent = existsSync(marker);
 
-const r = spawnSync("git", ["submodule", "update", "--init", "AgentKit"], {
+const r = wasPresent ? null : spawnSync("git", ["submodule", "update", "--init", "AgentKit"], {
     cwd: root,
     encoding: "utf8",
     timeout: 45_000,
 });
 
+// Point git at the synced .githooks (automatic AgentKit updates after git pull) when nothing else is set.
+if (existsSync(join(root, ".githooks", "post-merge"))) {
+    const hp = spawnSync("git", ["config", "--local", "core.hooksPath"], { cwd: root, encoding: "utf8" });
+    if (!(hp.stdout ?? "").trim()) spawnSync("git", ["config", "--local", "core.hooksPath", ".githooks"], { cwd: root });
+}
+
+if (wasPresent) process.exit(0);
+
 const message = existsSync(marker)
     ? "AgentKit submodule was empty and has been checked out (git submodule update --init AgentKit)."
-    : `AgentKit submodule is not checked out (${(r.stderr || r.error?.message || "unknown error").trim().split("\n")[0]}). ` +
+    : `AgentKit submodule is not checked out (${(r?.stderr || r?.error?.message || "unknown error").trim().split("\n")[0]}). ` +
       "The rules in .claude/rules/agentkit still apply; AgentKit/ENGINEERING_STANDARDS.md is unavailable until " +
       "`git submodule update --init AgentKit` succeeds.";
 

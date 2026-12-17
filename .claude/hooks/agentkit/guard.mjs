@@ -24,7 +24,7 @@ const SERVER_PATTERNS = [
 ];
 
 const GIT_WRITE = /\bgit\s+(?:-[Cc]\s+\S+\s+|--?[\w-]+(?:=\S+)?\s+)*(commit|push)\b/;
-const PROTECTED_PATH = /\.claude[\\/](?:settings(?:\.local)?\.json|hooks[\\/]agentkit|rules[\\/]agentkit)/;
+const PROTECTED_PATH = /\.claude[\\/](?:settings(?:\.local)?\.json|hooks[\\/]agentkit|rules[\\/]agentkit)|(?:^|[\\/\s])\.githooks[\\/]/;
 const SHELL_WRITE = /(>|\btee\b|\bsed\s+-i|\bperl\s+-i|\bcp\b|\bmv\b|\brm\b|\bln\b|Set-Content|Out-File|Add-Content|Remove-Item|Copy-Item|Move-Item|writeFile|\bnode\s+-e|\bpython3?\s+-c)/;
 
 export function decide(input, env = process.env) {
@@ -53,7 +53,7 @@ function checkCommand(cmd, env) {
     }
     if (PROTECTED_PATH.test(cmd) && SHELL_WRITE.test(cmd)) {
         return deny(
-            "AgentKit: .claude/settings*.json, .claude/hooks/agentkit and .claude/rules/agentkit are synced from AgentKit. " +
+            "AgentKit: .claude/settings*.json, .claude/hooks/agentkit, .claude/rules/agentkit and .githooks are synced from AgentKit. " +
                 "Change GamersCommunity.AgentKit and run AgentKit/scripts/sync-claude.mjs instead.",
         );
     }
