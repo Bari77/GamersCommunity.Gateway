@@ -1,6 +1,9 @@
 ---
-description: Keep player-facing UX and control patterns consistent across games
-alwaysApply: true
+paths:
+  - "**/*.Front/**"
+  - "packages/*/src/**"
+  - "apps/**/src/**"
+  - "**/*.{html,scss}"
 ---
 
 # Cross-game UX consistency
