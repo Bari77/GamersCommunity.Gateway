@@ -25,4 +25,4 @@ An override may add or narrow rules for one repo; it never lifts a safety rail (
 
 ## Language
 
-Replies to the developer may be in **French**. Code, docs, `AGENTS*` files, rules and user-facing product strings (i18n source) stay in **English**.
+Reply to each developer in the language they write in (the team is English- and French-speaking). Everything committed stays in **English**: code, comments, docs, `AGENTS*` files, rules, commit messages and user-facing product strings (i18n source).
