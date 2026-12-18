@@ -25,7 +25,24 @@ public sealed class HubClient : IAsyncDisposable
         _connection.On<JsonElement>(method, payload => _messages.Writer.TryWrite(payload));
     }
 
-    public Task StartAsync() => _connection.StartAsync();
+    /// <summary>
+    /// Connects, then waits until the hub has run <c>OnConnectedAsync</c> (where it joins its groups).
+    /// The handshake completes before the server calls <c>OnConnectedAsync</c>, so a message sent to a
+    /// group right after <see cref="HubConnection.StartAsync"/> could otherwise be lost. The server reads
+    /// invocations only once <c>OnConnectedAsync</c> has returned, so the answer to one proves it ran.
+    /// </summary>
+    public async Task StartAsync()
+    {
+        await _connection.StartAsync();
+        try
+        {
+            await _connection.InvokeAsync("__ready");
+        }
+        catch (HubException)
+        {
+            // Expected: the hub has no such method; the error answer is all that is needed.
+        }
+    }
 
     public async Task<JsonElement> ReceiveAsync()
     {
