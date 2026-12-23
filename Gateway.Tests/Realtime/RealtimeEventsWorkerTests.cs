@@ -137,6 +137,21 @@ public sealed class RealtimeEventsWorkerTests : IAsyncLifetime
     }
 
     [RabbitFact]
+    public async Task Deleted_lfg_messages_reach_the_followers_of_their_game()
+    {
+        StartGateway();
+        await using var chess = new HubClient(_factory!, "hubs/lfg?game=chessarena", "lfg.message.deleted");
+        await chess.StartAsync();
+
+        await PublishAsync(new { Type = "lfg.message.deleted", Game = "othergame", Message = new { PublicId = Guid.NewGuid() } });
+        await PublishAsync(new { Type = "lfg.message.deleted", Game = "chessarena", Message = new { PublicId, Kind = "lfg" } });
+
+        var received = await chess.ReceiveAsync();
+        Assert.Equal(PublicId, received.GetProperty("publicId").GetGuid());
+        Assert.Equal("lfg", received.GetProperty("kind").GetString());
+    }
+
+    [RabbitFact]
     public async Task Invalid_events_do_not_stop_the_worker()
     {
         await using var alice = await ConnectAsync(_alice, "report.queue.updated");

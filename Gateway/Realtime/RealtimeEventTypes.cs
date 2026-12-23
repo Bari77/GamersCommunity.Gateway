@@ -8,4 +8,5 @@ public static class RealtimeEventTypes
     public const string NotificationCreated = "notification.created";
     public const string ReportQueueUpdated = "report.queue.updated";
     public const string LfgMessageCreated = "lfg.message.created";
+    public const string LfgMessageDeleted = "lfg.message.deleted";
 }
