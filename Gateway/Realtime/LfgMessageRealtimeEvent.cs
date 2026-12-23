@@ -3,9 +3,9 @@ using System.Text.Json;
 namespace Gateway.Realtime;
 
 /// <summary>
-/// New looking-for-group message of a game.
+/// Looking-for-group message of a game, just posted or just deleted.
 /// </summary>
-public sealed class LfgMessageCreatedRealtimeEvent
+public sealed class LfgMessageRealtimeEvent
 {
     /// <summary>
     /// Microservice id of the game.

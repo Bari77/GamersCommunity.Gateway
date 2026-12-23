@@ -142,7 +142,13 @@ public sealed class RealtimeEventsWorker(
 
         if (string.Equals(type, RealtimeEventTypes.LfgMessageCreated, StringComparison.OrdinalIgnoreCase))
         {
-            await DispatchLfgMessageCreatedAsync(json, ct);
+            await DispatchLfgMessageAsync(json, RealtimeHubMethods.LfgMessageCreated, ct);
+            return;
+        }
+
+        if (string.Equals(type, RealtimeEventTypes.LfgMessageDeleted, StringComparison.OrdinalIgnoreCase))
+        {
+            await DispatchLfgMessageAsync(json, RealtimeHubMethods.LfgMessageDeleted, ct);
             return;
         }
 
@@ -286,17 +292,17 @@ public sealed class RealtimeEventsWorker(
             .SendAsync(RealtimeHubMethods.ReportQueueUpdated, new { openCount = evt.OpenCount }, ct);
     }
 
-    private async Task DispatchLfgMessageCreatedAsync(string json, CancellationToken ct)
+    private async Task DispatchLfgMessageAsync(string json, string method, CancellationToken ct)
     {
-        var evt = JsonSerializer.Deserialize<LfgMessageCreatedRealtimeEvent>(json, JsonOpts);
+        var evt = JsonSerializer.Deserialize<LfgMessageRealtimeEvent>(json, JsonOpts);
         if (string.IsNullOrWhiteSpace(evt?.Game) || evt.Message.ValueKind != JsonValueKind.Object)
         {
-            logger.Warning("Invalid lfg.message.created realtime payload.");
+            logger.Warning("Invalid {Method} realtime payload.", method);
             return;
         }
 
         await lfgHubContext.Clients
             .Group(RealtimeGroups.Lfg(evt.Game))
-            .SendAsync(RealtimeHubMethods.LfgMessageCreated, evt.Message, ct);
+            .SendAsync(method, evt.Message, ct);
     }
 }
