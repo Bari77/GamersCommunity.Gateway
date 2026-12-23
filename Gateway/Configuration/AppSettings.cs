@@ -7,6 +7,8 @@ public sealed class AppSettings
 {
     public AuthSettings Auth { get; set; } = new();
 
+    public RateLimitSettings RateLimit { get; set; } = new();
+
     /// <summary>
     /// Allowed origins
     /// </summary>

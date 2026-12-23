@@ -16,6 +16,9 @@ Accounts live in Platform (ASP.NET Identity). The Gateway exposes the sign-in ro
     is stored. The front and the Gateway must share the same site (`localhost`, or `*.example.com`).
 -   **Google**: when the email already has an account, the answer is `409 GOOGLE_LINK_REQUIRED`. The front sends the same
     credential again with the password of the account, and both are linked.
+-   **Rate limit**: every route, hubs included, shares one allowance per account, or per IP address for visitors: 300
+    requests at once, then 10 per second (`AppSettings:RateLimit`, keys `Burst` and `RequestsPerSecond`). Beyond it the
+    answer is `429 TOO_MANY_REQUESTS` with a `Retry-After` header. An IPv6 address counts as its /64 network.
 -   **Brute force**: 20 attempts per minute and per IP address, and 5 wrong passwords lock the account for 5 minutes.
     Behind a reverse proxy that is not on the same host, declare it in `ForwardedHeadersOptions`, or every player shares
     the address of the proxy.
