@@ -171,17 +171,37 @@ public sealed class GatewayEndpointsTests : IDisposable
         Assert.Equal(traceId, Assert.Single(response.Headers.GetValues("Trace-Id")));
     }
 
-    [Fact]
-    public async Task Microservice_errors_are_forwarded_with_their_code()
+    [Theory]
+    [InlineData(400, false, HttpStatusCode.BadRequest)]
+    [InlineData(403, false, HttpStatusCode.Forbidden)]
+    [InlineData(404, false, HttpStatusCode.NotFound)]
+    [InlineData(401, false, HttpStatusCode.Unauthorized)]
+    [InlineData(401, true, HttpStatusCode.Forbidden)]
+    public async Task Microservice_refusals_keep_their_status(int refused, bool signedIn, HttpStatusCode expected)
     {
-        _factory.Rpc.Reply = _ => throw new RpcException("NICKNAME_TAKEN", "Already used.");
+        _factory.Rpc.Reply = _ => throw new RpcException("REFUSED", "Not allowed.", null, refused);
+        using var client = _factory.CreateClient(signedIn ? TestTokens.Create() : null);
+
+        using var response = await client.GetAsync("/api/platform/Countries");
+
+        Assert.Equal(expected, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("REFUSED", json.RootElement.GetProperty("Code").GetString());
+        Assert.Equal("Not allowed.", json.RootElement.GetProperty("Message").GetString());
+    }
+
+    [Fact]
+    public async Task Microservice_failures_are_forwarded_with_their_code_only()
+    {
+        _factory.Rpc.Reply = _ => throw new RpcException("MS_ERROR", "Oops", "at Some.Internal.Method()");
         using var client = _factory.CreateClient(token: null);
 
         using var response = await client.GetAsync("/api/platform/Countries");
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("NICKNAME_TAKEN", json.RootElement.GetProperty("Code").GetString());
+        Assert.DoesNotContain("Internal.Method", json.RootElement.GetProperty("Message").GetString());
+        Assert.Equal("MS_ERROR", json.RootElement.GetProperty("Code").GetString());
     }
 
     [Fact]

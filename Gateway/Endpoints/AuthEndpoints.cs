@@ -23,7 +23,7 @@ public static class AuthEndpoints
     private const string SessionExpired = "SESSION_EXPIRED";
 
     /// <summary>
-    /// Refusals of the <c>Accounts</c> service. The bus only carries their code, not their HTTP status.
+    /// Refusals of the <c>Accounts</c> service. Some need a status other than the one the service gives.
     /// </summary>
     private static readonly Dictionary<string, HttpStatusCode> Refusals = new()
     {
