@@ -1,4 +1,3 @@
-using System.Threading.RateLimiting;
 using Gateway.Abstractions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
@@ -6,13 +5,6 @@ namespace Gateway.Security;
 
 public static class AuthenticationExtensions
 {
-    /// <summary>
-    /// Rate limit of the routes that try a password or create an account.
-    /// </summary>
-    public const string RateLimitPolicy = "auth";
-
-    private const int AttemptsPerMinute = 20;
-
     public static IServiceCollection AddGatewayAuthentication(this IServiceCollection services)
     {
         services.AddSingleton<AccessTokenService>();
@@ -39,14 +31,6 @@ public static class AuthenticationExtensions
             };
         });
         services.AddAuthorization();
-
-        services.AddRateLimiter(options =>
-        {
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = AttemptsPerMinute, Window = TimeSpan.FromMinutes(1) }));
-        });
 
         return services;
     }

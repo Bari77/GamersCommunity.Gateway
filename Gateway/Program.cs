@@ -39,6 +39,7 @@ public class Program
             builder.Services.AddOptions<AppSettings>()
                 .Bind(builder.Configuration.GetSection("AppSettings"))
                 .Validate(s => s.Auth.HasValidSigningKey(), "AppSettings:Auth:SigningKey must have at least 32 bytes.")
+                .Validate(s => s.RateLimit.IsValid(), "AppSettings:RateLimit needs values above zero.")
                 .ValidateOnStart();
             var appSettings = builder.Configuration.GetSection("AppSettings").Get<AppSettings>()!;
 
@@ -79,6 +80,7 @@ public class Program
             Log.Information("Starting ...");
 
             builder.Services.AddGatewayAuthentication();
+            builder.Services.AddGatewayRateLimiting();
             builder.Services.AddSignalR().AddJsonProtocol((options) =>
             {
                 options.PayloadSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
@@ -109,8 +111,10 @@ public class Program
 
             app.UseCors("cors_policy");
 
-            app.UseRateLimiter();
             app.UseAuthentication();
+
+            // After authentication: the limit is counted per account.
+            app.UseRateLimiter();
             app.UseAuthorization();
 
             app.MapAuthEndpoints();

@@ -41,10 +41,10 @@ public static class AuthEndpoints
         var group = app.MapGroup(BasePath).AllowAnonymous();
 
         group.MapPost("/register", (CredentialsRequest request, HttpContext http, CancellationToken ct) =>
-            OpenSessionAsync(http, "Register", request, ct)).RequireRateLimiting(AuthenticationExtensions.RateLimitPolicy);
+            OpenSessionAsync(http, "Register", request, ct)).RequireRateLimiting(RateLimitingExtensions.AuthPolicy);
 
         group.MapPost("/login", (CredentialsRequest request, HttpContext http, CancellationToken ct) =>
-            OpenSessionAsync(http, "Login", request, ct)).RequireRateLimiting(AuthenticationExtensions.RateLimitPolicy);
+            OpenSessionAsync(http, "Login", request, ct)).RequireRateLimiting(RateLimitingExtensions.AuthPolicy);
 
         group.MapPost("/google", async (
             GoogleSignInRequest request, IGoogleTokenVerifier google, HttpContext http, CancellationToken ct) =>
@@ -55,7 +55,7 @@ public static class AuthEndpoints
 
             return await OpenSessionAsync(
                 http, "Google", new { identity.Subject, identity.Email, identity.EmailVerified, request.Password }, ct);
-        }).RequireRateLimiting(AuthenticationExtensions.RateLimitPolicy);
+        }).RequireRateLimiting(RateLimitingExtensions.AuthPolicy);
 
         // A visitor without a session is not an error: the front asks at every start.
         group.MapPost("/refresh", async (HttpContext http, CancellationToken ct) =>
