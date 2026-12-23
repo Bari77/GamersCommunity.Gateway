@@ -21,8 +21,8 @@
   </ItemGroup>
 
     <ItemGroup>
-    <PackageReference Include="GamersCommunity.Core" Version="10.7.0" />
-    <PackageReference Include="GamersCommunity.Core.Logging" Version="10.7.0" />
+    <PackageReference Include="GamersCommunity.Core" Version="10.8.0" />
+    <PackageReference Include="GamersCommunity.Core.Logging" Version="10.8.0" />
     <PackageReference Include="Google.Apis.Auth" Version="1.79.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
