@@ -4,6 +4,7 @@ using GamersCommunity.Core.Exceptions;
 using Gateway.Abstractions;
 using Gateway.Extensions;
 using Serilog;
+using Serilog.Events;
 
 namespace Gateway.Middlewares;
 
@@ -12,6 +13,7 @@ namespace Gateway.Middlewares;
 /// and returns a normalized JSON error response.
 /// </summary>
 /// <remarks>
+/// A refusal (4xx) is logged as information: nothing is broken.
 /// Expected <see cref="AppException"/> failures are logged as a single message line without a stack trace:
 /// they are controlled errors, and microservice <see cref="RpcException"/> stacks were already recorded by
 /// the consumer. Only unexpected exceptions dump their stack, both in the log and — under
@@ -79,8 +81,10 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, IHostEnvironment 
 
         if (exception is AppException appException)
         {
-            context.Response.StatusCode = (int)appException.StatusCode;
-            response.Message = exception.Message;
+            context.Response.StatusCode = (int)ResolveStatus(context, appException);
+            // The message of a failed RPC carries the stack trace of the service.
+            if (appException is not RpcException { IsRefusal: false })
+                response.Message = exception.Message;
             response.Code = appException.Code;
         }
         else
@@ -96,7 +100,16 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, IHostEnvironment 
     }
 
     /// <summary>
-    /// Writes a single error log entry, with a stack trace only for unexpected exceptions.
+    /// A 401 tells the front to sign in again. When the Gateway accepted the token, a service answering 401 means
+    /// the account lacks something (no player sheet yet): signing in again would not help, so it becomes a 403.
+    /// </summary>
+    private static HttpStatusCode ResolveStatus(HttpContext context, AppException exception) =>
+        exception is RpcException { StatusCode: HttpStatusCode.Unauthorized } && context.User.Identity?.IsAuthenticated == true
+            ? HttpStatusCode.Forbidden
+            : exception.StatusCode;
+
+    /// <summary>
+    /// Writes a single log entry, with a stack trace only for unexpected exceptions.
     /// </summary>
     /// <param name="context">The current HTTP context.</param>
     /// <param name="exception">The thrown exception.</param>
@@ -109,6 +122,7 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, IHostEnvironment 
         }
 
         var request = GatewayRequestLogContext.From(context);
+        var level = appException.IsRefusal ? LogEventLevel.Information : LogEventLevel.Error;
 
         if (appException is RpcException)
         {
@@ -116,7 +130,8 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, IHostEnvironment 
                 ? context.RequestServices.GetService<IGatewayRouter>()?.ResolveQueue(ms)
                 : null;
 
-            Log.Error(
+            Log.Write(
+                level,
                 "Trace ID: {TraceId} - RpcException on {Method} {Path} (ms={Microservice}, queue={Queue}, resource={Resource}, action={Action}, id={Id}, publicId={PublicId}): [{Code}] {Message}",
                 context.TraceIdentifier,
                 request.Method,
@@ -132,7 +147,8 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, IHostEnvironment 
             return;
         }
 
-        Log.Error(
+        Log.Write(
+            level,
             "Trace ID: {TraceId} - {ExceptionType} on {Method} {Path}: [{Code}] {Message}",
             context.TraceIdentifier,
             exception.GetType().Name,
