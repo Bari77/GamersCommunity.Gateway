@@ -10,7 +10,7 @@ permissions:
   contents: read
   packages: read
 
-# Prefer a PAT (read:packages) as PACKAGES_READ_TOKEN so CI can install @bari77/* and GamersCommunity.* from other repos.
+# Prefer a PAT (read:packages) as PACKAGES_READ_TOKEN so CI can install @gamerscommunity-dev/* and GamersCommunity.* from other repos.
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
