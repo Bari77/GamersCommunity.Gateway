@@ -15,6 +15,10 @@
 
 import { readFileSync, existsSync } from "node:fs";
 
+// Shared npm packages. @bari77 is the scope from before the GamersCommunity-Dev organization; @bari77/babelary still uses it.
+const SHARED_SCOPE = /^@(gamerscommunity-dev|bari77)\//;
+const SHARED_KIT = /^@(gamerscommunity-dev|bari77)\/gc-/;
+
 const SERVER_PATTERNS = [
     [/\bdotnet\s+(?:\S+\s+)*?(run|watch)\b/, "dotnet run / dotnet watch"],
     [/\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:start|serve|dev)(?::[\w-]+)?(?=$|[\s;&|)])/, "npm start / serve / dev"],
@@ -132,7 +136,7 @@ function checkPackageJson(beforeText, afterText) {
     const a = deps(after);
     const b = deps(before);
     for (const [name, spec] of Object.entries(a)) {
-        if (!name.startsWith("@bari77/") || b[name] === spec) continue;
+        if (!SHARED_SCOPE.test(name) || b[name] === spec) continue;
         if (/^(file:|link:|portal:|\.{0,2}\/|[A-Za-z]:[\\/])|\.tgz$|[\\/]dist\b/.test(String(spec))) {
             return deny(
                 `AgentKit: ${name} must come from the registry, not "${spec}". Publish DevKit and bump the version (ENGINEERING_STANDARDS §5.3).`,
@@ -140,11 +144,11 @@ function checkPackageJson(beforeText, afterText) {
         }
     }
 
-    const lockstep = (d) => [...new Set(Object.entries(d).filter(([n]) => n.startsWith("@bari77/gc-")).map(([, v]) => String(v)))];
+    const lockstep = (d) => [...new Set(Object.entries(d).filter(([n]) => SHARED_KIT.test(n)).map(([, v]) => String(v)))];
     const versions = lockstep(a);
     if (versions.length > 1 && lockstep(b).length <= 1) {
         return deny(
-            `AgentKit: all @bari77/gc-* packages must stay on one lockstep version, found ${versions.join(", ")} (ENGINEERING_STANDARDS §5.3).`,
+            `AgentKit: all @gamerscommunity-dev/gc-* packages must stay on one lockstep version, found ${versions.join(", ")} (ENGINEERING_STANDARDS §5.3).`,
         );
     }
     return null;

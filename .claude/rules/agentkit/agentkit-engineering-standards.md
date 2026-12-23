@@ -4,7 +4,7 @@ Synced from `GamersCommunity.AgentKit/claude/rules/`. The canonical document is 
 
 ## Ownership
 
-- Generic .NET → **Core**. Generic Angular UI / SDK / widgets → **DevKit** (`@bari77/gc-*`). Game-only domain stays in the game repo; never put LoL/WoW specifics into Core, DevKit, Platform or Gateway.
+- Generic .NET → **Core**. Generic Angular UI / SDK / widgets → **DevKit** (`@gamerscommunity-dev/gc-*`). Game-only domain stays in the game repo; never put LoL/WoW specifics into Core, DevKit, Platform or Gateway.
 - A game **pillar** change (Consumer host, migrate/seed pipeline, federation bootstrap, compose) also updates **Games.Template** in the same change set.
 - Shared projects (Platform, Gateway, DevKit, CI) stay game-agnostic: no hard-coded game lists.
 
@@ -16,8 +16,8 @@ Synced from `GamersCommunity.AgentKit/claude/rules/`. The canonical document is 
 ## Frontend
 
 - Nebular design system; English `$localize` / `i18n` source strings.
-- **Published `@bari77/*` only**: no `file:`, path, `.tgz` or `dist` dependency **(hook on `package.json` edits)**. Flow: change DevKit → publish → bump consumers from the registry.
-- **Lockstep**: every `@bari77/gc-*` in a Front on the same version **(hook on `package.json` edits)**.
+- **Published `@gamerscommunity-dev/*` only**: no `file:`, path, `.tgz` or `dist` dependency **(hook on `package.json` edits)**. Flow: change DevKit → publish → bump consumers from the registry.
+- **Lockstep**: every `@gamerscommunity-dev/gc-*` in a Front on the same version **(hook on `package.json` edits)**.
 - **SemVer** (DevKit and Core): patch = fix only; minor = additive, backward compatible; major = breaking. The release takes the most severe change. Never ship additive API as a patch.
 - **Federation**: `provideGameRemoteKernel(...)` on the remote `app.config.ts` **and** on the exported routes' `providers`; never `providedIn: "root"` for services that need the kernel tokens (`GC_ENVIRONMENT`, membership).
 - **Authorization**: Platform's Nebular ACL covers shell resources only; game remotes own their ranks and capabilities. Never add per-game ACL matrices to Platform.

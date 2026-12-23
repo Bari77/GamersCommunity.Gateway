@@ -17,8 +17,8 @@ Synced from `GamersCommunity.AgentKit/claude/rules/`. Applies to every Angular F
 
 ## How
 
-- Use `<gc-skeleton>` and `<gc-skeleton-text>` from `@bari77/gc-ui` (standalone components, import them in the component). `gc-skeleton` takes `width`, `height`, `radius` and `shape` (`"rect" | "circle"`); `gc-skeleton-text` takes `lines`, `lineHeight`, `gap` and `lastLineWidth`. They already carry the grey shimmer animation.
-- Do not create a local skeleton component: every dumb, data-agnostic UI primitive belongs in `@bari77/gc-ui` (`GamersCommunity.DevKit`, `packages/ui`).
+- Use `<gc-skeleton>` and `<gc-skeleton-text>` from `@gamerscommunity-dev/gc-ui` (standalone components, import them in the component). `gc-skeleton` takes `width`, `height`, `radius` and `shape` (`"rect" | "circle"`); `gc-skeleton-text` takes `lines`, `lineHeight`, `gap` and `lastLineWidth`. They already carry the grey shimmer animation.
+- Do not create a local skeleton component: every dumb, data-agnostic UI primitive belongs in `@gamerscommunity-dev/gc-ui` (`GamersCommunity.DevKit`, `packages/ui`).
 - Reuse the real element's classes and add a `--skeleton` modifier that disables interaction (`cursor: default; pointer-events: none;`).
 - Mark the loading container with `aria-busy="true"`.
 - For a `resource()`, the loading state must cover `idle` as well as `loading`, otherwise the view renders empty during the first change-detection cycle. It must exclude `reloading`, where the previous value is still displayable: a skeleton there would hide data already on screen after a user action. In Platform, `ResourceUtils.isPending()` (`@shared/utils/resource.utils`) does exactly this; prefer it over `isLoading()`.
