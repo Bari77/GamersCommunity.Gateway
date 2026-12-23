@@ -1,6 +1,6 @@
 # Agent guidelines — Gateway
 
-Shared module: [`AgentKit/`](AgentKit/) → [GamersCommunity.AgentKit](https://github.com/Bari77/GamersCommunity.AgentKit)
+Shared module: [`AgentKit/`](AgentKit/) → [GamersCommunity.AgentKit](https://github.com/GamersCommunity-Dev/AgentKit)
 
 - [`AgentKit/AGENTS.base.md`](AgentKit/AGENTS.base.md)
 - [`AgentKit/ENGINEERING_STANDARDS.md`](AgentKit/ENGINEERING_STANDARDS.md)
