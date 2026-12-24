@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.RateLimiting;
+using Gateway.Abstractions;
 using Gateway.Configuration;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
@@ -27,13 +28,15 @@ public static class RateLimitingExtensions
 
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = WriteRejectionAsync;
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                RateLimitPartition.GetTokenBucketLimiter(GetCaller(context), _ => new TokenBucketRateLimiterOptions
-                {
-                    TokenLimit = limit.Burst,
-                    TokensPerPeriod = limit.RequestsPerSecond,
-                    ReplenishmentPeriod = TimeSpan.FromSeconds(1),
-                }));
+            options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+                PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    RateLimitPartition.GetTokenBucketLimiter(GetCaller(context), _ => new TokenBucketRateLimiterOptions
+                    {
+                        TokenLimit = limit.Burst,
+                        TokensPerPeriod = limit.RequestsPerSecond,
+                        ReplenishmentPeriod = TimeSpan.FromSeconds(1),
+                    })),
+                PartitionedRateLimiter.Create<HttpContext, string>(GetActionPartition));
             options.AddPolicy(AuthPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
                 GetNetwork(context.Connection.RemoteIpAddress),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = AuthAttemptsPerMinute, Window = TimeSpan.FromMinutes(1) }));
@@ -59,6 +62,23 @@ public static class RateLimitingExtensions
         var bytes = address.GetAddressBytes();
         Array.Clear(bytes, Ipv6NetworkBytes, bytes.Length - Ipv6NetworkBytes);
         return new IPAddress(bytes).ToString();
+    }
+
+    /// <summary>
+    /// Own allowance of the actions that declare one (<see cref="ActionRoute.PerMinute"/>).
+    /// </summary>
+    private static RateLimitPartition<string> GetActionPartition(HttpContext context)
+    {
+        var route = context.Request.RouteValues;
+        if (route["ms"] is not string ms || route["resource"] is not string resource || route["action"] is not string action)
+            return RateLimitPartition.GetNoLimiter("none");
+
+        var router = context.RequestServices.GetRequiredService<IGatewayRouter>();
+        return router.GetLimitPerMinute(ms, resource, action) is { } perMinute
+            ? RateLimitPartition.GetFixedWindowLimiter(
+                $"{ms}/{resource}/{action}/{GetNetwork(context.Connection.RemoteIpAddress)}".ToUpperInvariant(),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1) })
+            : RateLimitPartition.GetNoLimiter("none");
     }
 
     /// <summary>

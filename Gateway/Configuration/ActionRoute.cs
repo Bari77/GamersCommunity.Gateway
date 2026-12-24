@@ -25,4 +25,9 @@ public sealed class ActionRoute
     /// When <see langword="null"/>, the scope inherits from the parent resource or microservice.
     /// </remarks>
     public AccessScope? Scope { get; init; }
+
+    /// <summary>
+    /// Calls accepted per minute and per address, on top of the general limit. For a form open to visitors.
+    /// </summary>
+    public int? PerMinute { get; init; }
 }

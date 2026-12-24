@@ -4,9 +4,9 @@ Accounts live in Platform (ASP.NET Identity). The Gateway exposes the sign-in ro
 
 | Route                     | Body                                          | Answer                                                   |
 | ------------------------- | --------------------------------------------- | -------------------------------------------------------- |
-| `POST /api/auth/register` | `{ email, password }`                         | `{ accountId, accessToken, expiresIn }` and the `gc_refresh` cookie |
+| `POST /api/auth/register` | `{ email, password, birthDate, termsVersion }` | `{ accountId, accessToken, expiresIn }` and the `gc_refresh` cookie |
 | `POST /api/auth/login`    | `{ email, password }`                         | same                                                     |
-| `POST /api/auth/google`   | `{ credential, password? }` (Google ID token) | same                                                     |
+| `POST /api/auth/google`   | `{ credential, password?, birthDate?, termsVersion? }` (Google ID token) | same                                                     |
 | `POST /api/auth/refresh`  | none, reads the cookie                        | same, or `204` without a valid session                   |
 | `POST /api/auth/logout`   | none, reads the cookie                        | `204`, the session is deleted                            |
 | `POST /api/auth/delete`   | `{ password }` or `{ credential }`, signed in | `204`, the account is deleted for good                   |
@@ -17,6 +17,9 @@ Accounts live in Platform (ASP.NET Identity). The Gateway exposes the sign-in ro
     is stored. The front and the Gateway must share the same site (`localhost`, or `*.example.com`).
 -   **Google**: when the email already has an account, the answer is `409 GOOGLE_LINK_REQUIRED`. The front sends the same
     credential again with the password of the account, and both are linked.
+-   **Age and terms**: Platform creates an account only with a birth date that is old enough (`403 UNDER_AGE`) and the
+    terms in force (`400 TERMS_REQUIRED`). It forgets the birth date. A Google sign-in that would create an account
+    without them answers `409 SIGNUP_REQUIRED`: the front asks, then sends the same credential again with both.
 -   **Deletion**: immediate and final. The account comes from the access token, and the player confirms with their
     password, or with a new Google sign-in when they have none. Platform then tells every game to erase its own data. A
     wrong password answers `403`, because a `401` would send the player to the sign-in page. The email of a banned player

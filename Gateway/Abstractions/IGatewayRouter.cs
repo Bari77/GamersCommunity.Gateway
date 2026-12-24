@@ -63,4 +63,12 @@ public interface IGatewayRouter
     /// <param name="action">Optional action name (e.g., <c>List</c>, <c>Create</c>).</param>
     /// <returns><see langword="true"/> if the resource is public; otherwise <see langword="false"/>.</returns>
     bool IsPublic(string microservice, string resource, string? action = null);
+
+    /// <summary>
+    /// Calls of an action accepted per minute and per address, or null when only the general limit applies.
+    /// </summary>
+    /// <param name="microservice">Microservice identifier.</param>
+    /// <param name="resource">Resource name.</param>
+    /// <param name="action">Action name.</param>
+    int? GetLimitPerMinute(string microservice, string resource, string action);
 }

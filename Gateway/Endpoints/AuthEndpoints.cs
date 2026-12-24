@@ -36,13 +36,17 @@ public static class AuthEndpoints
         ["ACCOUNT_LOCKED"] = HttpStatusCode.TooManyRequests,
         ["EMAIL_BANNED"] = HttpStatusCode.Forbidden,
         ["LAST_ADMIN"] = HttpStatusCode.Conflict,
+        ["SIGNUP_REQUIRED"] = HttpStatusCode.Conflict,
+        ["UNDER_AGE"] = HttpStatusCode.Forbidden,
+        ["TERMS_REQUIRED"] = HttpStatusCode.BadRequest,
+        ["BIRTH_DATE_MANDATORY"] = HttpStatusCode.BadRequest,
     };
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup(BasePath).AllowAnonymous();
 
-        group.MapPost("/register", (CredentialsRequest request, HttpContext http, CancellationToken ct) =>
+        group.MapPost("/register", (RegisterRequest request, HttpContext http, CancellationToken ct) =>
             OpenSessionAsync(http, "Register", request, ct)).RequireRateLimiting(RateLimitingExtensions.AuthPolicy);
 
         group.MapPost("/login", (CredentialsRequest request, HttpContext http, CancellationToken ct) =>
@@ -56,7 +60,10 @@ public static class AuthEndpoints
                 throw new BadRequestException("INVALID_GOOGLE_ACCOUNT", "The Google token was refused.");
 
             return await OpenSessionAsync(
-                http, "Google", new { identity.Subject, identity.Email, identity.EmailVerified, request.Password }, ct);
+                http,
+                "Google",
+                new { identity.Subject, identity.Email, identity.EmailVerified, request.Password, request.BirthDate, request.TermsVersion },
+                ct);
         }).RequireRateLimiting(RateLimitingExtensions.AuthPolicy);
 
         // A visitor without a session is not an error: the front asks at every start.

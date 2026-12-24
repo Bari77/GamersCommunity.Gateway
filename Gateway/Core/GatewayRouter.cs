@@ -71,6 +71,13 @@ public sealed class GatewayRouter(IOptions<GatewayRoutingSettings> options, Game
         return resScope == AccessScope.Public;
     }
 
+    /// <inheritdoc/>
+    public int? GetLimitPerMinute(string microservice, string resource, string action) =>
+        GetMicroservice(microservice, false) is null
+            ? null
+            : GetResource(microservice, resource, false)?.Actions
+                .FirstOrDefault(a => a.Name.Equals(action, StringComparison.OrdinalIgnoreCase))?.PerMinute;
+
     private MicroserviceRoute? GetMicroservice(string id, bool throwIfNotFound = true)
     {
         var ms = _settings.Microservices.FirstOrDefault(x => x.Id.Equals(id, StringComparison.OrdinalIgnoreCase))

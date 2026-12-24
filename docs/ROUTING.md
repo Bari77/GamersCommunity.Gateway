@@ -226,6 +226,8 @@ app.MapGatewayEndpoints(gatewayRouting);
 
 -   Keep scopes explicit for public endpoints (`Scope: "Public"`) to avoid surprises.
 -   Avoid defining “catch-all” microservices without any table list — they will block all access.
+-   `PerMinute` on an action adds its own allowance, per IP address, on top of the general limit. Use it for a form open
+    to visitors, such as `Reports.Submit`.
 -   Validation will help detect inconsistencies early, before any deployment.
 
 ---

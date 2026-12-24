@@ -29,8 +29,19 @@ public sealed class AuthEndpointsTests : IDisposable
         _factory.Dispose();
     }
 
+    [Fact]
+    public async Task Registers_with_the_birth_date_and_the_terms()
+    {
+        using var response = await _client.PostAsJsonAsync(
+            "/api/auth/register", new { email = "player@example.test", password = "secret", birthDate = "2000-01-31", termsVersion = 1 });
+
+        var call = _factory.Rpc.SingleCall.Message;
+        Assert.Equal("Register", call.Action);
+        Assert.Equal("""{"email":"player@example.test","password":"secret","birthDate":"2000-01-31","termsVersion":1}""", call.Data);
+        await AssertSessionAsync(response);
+    }
+
     [Theory]
-    [InlineData("register", "Register")]
     [InlineData("login", "Login")]
     public async Task Opens_a_session_with_a_password(string route, string action)
     {
@@ -50,7 +61,7 @@ public sealed class AuthEndpointsTests : IDisposable
         using var response = await _client.PostAsJsonAsync("/api/auth/google", new { credential = FakeGoogleTokenVerifier.ValidCredential });
 
         Assert.Equal(
-            """{"subject":"g-1","email":"player@gmail.test","emailVerified":true,"password":null}""", _factory.Rpc.SingleCall.Message.Data);
+            """{"subject":"g-1","email":"player@gmail.test","emailVerified":true,"password":null,"birthDate":null,"termsVersion":null}""", _factory.Rpc.SingleCall.Message.Data);
         await AssertSessionAsync(response);
     }
 

@@ -74,6 +74,23 @@ public sealed class RateLimitingTests : IDisposable
     }
 
     [Fact]
+    public async Task Public_report_form_has_its_own_smaller_allowance()
+    {
+        using var client = _factory.CreateClient(token: null);
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 6; i++)
+        {
+            using var response = await client.PostAsJsonAsync("/api/platform/Reports/actions/Submit", new { reason = "x" });
+            statuses.Add(response.StatusCode);
+        }
+
+        Assert.Equal([.. Enumerable.Repeat(HttpStatusCode.OK, 5), HttpStatusCode.TooManyRequests], statuses);
+        using var other = await client.GetAsync(Url);
+        Assert.Equal(HttpStatusCode.OK, other.StatusCode);
+    }
+
+    [Fact]
     public async Task Default_allowance_lets_a_heavy_page_load()
     {
         using var client = _factory.CreateClient(TestTokens.Create());
