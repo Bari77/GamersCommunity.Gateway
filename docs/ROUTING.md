@@ -238,7 +238,7 @@ Not every `IBusService` is an HTTP Gateway resource.
 |------|----------|------|
 | **Gateway-routed** | Users, Friends (List/Get/Create/Update/**Delete**), Conversations, Messages, Posts, … | Declared under `GatewayRouting` → Public/Private as configured |
 | **Bus-only RPC** | `Friends.AreFriends`, managed Conversation ENSURE_* helpers | Called by game Consumers via Core `Platform*Client` on `platform_queue` — **do not** add HTTP actions |
-| **Bus-only RPC** | `Accounts.*` (register, login, Google, refresh, logout) | Called by `/api/auth/*` of the Gateway, which signs the tokens — **never** declare it as a resource |
+| **Bus-only RPC** | `Accounts.*` (register, login, Google, refresh, logout, delete) | Called by `/api/auth/*` of the Gateway, which signs the tokens — **never** declare it as a resource |
 | **Internal catalog (not on bus)** | Cities, FriendStatuses, EventsUsersStatuses | Seed / FK helpers. Marked `[BusInternal]` in Platform.Consumer — excluded from Scrutor bus registration and **not** in GatewayRouting |
 
 There is **no** `template` microservice on the main Gateway: the Template never announces itself.

@@ -9,6 +9,7 @@ Accounts live in Platform (ASP.NET Identity). The Gateway exposes the sign-in ro
 | `POST /api/auth/google`   | `{ credential, password? }` (Google ID token) | same                                                     |
 | `POST /api/auth/refresh`  | none, reads the cookie                        | same, or `204` without a valid session                   |
 | `POST /api/auth/logout`   | none, reads the cookie                        | `204`, the session is deleted                            |
+| `POST /api/auth/delete`   | `{ password }` or `{ credential }`, signed in | `204`, the account is deleted for good                   |
 
 -   **Access token**: JWT of 15 minutes, sent as `Authorization: Bearer` (or `?access_token=` on `/hubs`). `sub` is the
     account id, the only identity the consumers trust.
@@ -16,6 +17,10 @@ Accounts live in Platform (ASP.NET Identity). The Gateway exposes the sign-in ro
     is stored. The front and the Gateway must share the same site (`localhost`, or `*.example.com`).
 -   **Google**: when the email already has an account, the answer is `409 GOOGLE_LINK_REQUIRED`. The front sends the same
     credential again with the password of the account, and both are linked.
+-   **Deletion**: immediate and final. The account comes from the access token, and the player confirms with their
+    password, or with a new Google sign-in when they have none. Platform then tells every game to erase its own data. A
+    wrong password answers `403`, because a `401` would send the player to the sign-in page. The email of a banned player
+    cannot sign up again while the ban runs (`403 EMAIL_BANNED`).
 -   **Rate limit**: every route, hubs included, shares one allowance per account, or per IP address for visitors: 300
     requests at once, then 10 per second (`AppSettings:RateLimit`, keys `Burst` and `RequestsPerSecond`). Beyond it the
     answer is `429 TOO_MANY_REQUESTS` with a `Retry-After` header. An IPv6 address counts as its /64 network.

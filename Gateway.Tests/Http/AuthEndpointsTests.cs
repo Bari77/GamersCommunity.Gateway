@@ -119,6 +119,55 @@ public sealed class AuthEndpointsTests : IDisposable
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Deletes_the_account_of_the_token_only(bool withGoogle)
+    {
+        using var client = _factory.CreateClient(TestTokens.Create());
+        var other = Guid.NewGuid();
+        object body = withGoogle
+            ? new { credential = FakeGoogleTokenVerifier.ValidCredential, accountId = other }
+            : new { password = "secret", accountId = other };
+
+        using var response = await client.PostAsJsonAsync("/api/auth/delete", body);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.StartsWith($"{AuthEndpoints.RefreshCookie}=;", SetCookie(response));
+        var call = _factory.Rpc.SingleCall.Message;
+        Assert.Equal("Delete", call.Action);
+        var data = JsonSerializer.Deserialize<JsonElement>(call.Data!);
+        Assert.Equal(AccountId, data.GetProperty("accountId").GetString());
+        Assert.Equal(withGoogle ? null : "secret", data.GetProperty("password").GetString());
+        Assert.Equal(withGoogle ? "g-1" : null, data.GetProperty("googleSubject").GetString());
+    }
+
+    [Fact]
+    public async Task Deletion_needs_a_signed_in_player_and_a_valid_google_token()
+    {
+        using var visitor = await _client.PostAsJsonAsync("/api/auth/delete", new { password = "secret" });
+        Assert.Equal(HttpStatusCode.Unauthorized, visitor.StatusCode);
+
+        using var client = _factory.CreateClient(TestTokens.Create());
+        using var forged = await client.PostAsJsonAsync("/api/auth/delete", new { credential = "forged" });
+        Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
+        Assert.Empty(_factory.Rpc.Calls);
+    }
+
+    [Theory]
+    [InlineData("INVALID_CREDENTIALS", HttpStatusCode.Forbidden)]
+    [InlineData("LAST_ADMIN", HttpStatusCode.Conflict)]
+    public async Task Refused_deletion_keeps_the_session(string code, HttpStatusCode status)
+    {
+        _factory.Rpc.Reply = _ => throw new RpcException(code, "refused");
+        using var client = _factory.CreateClient(TestTokens.Create());
+
+        using var response = await client.PostAsJsonAsync("/api/auth/delete", new { password = "wrong" });
+
+        Assert.Equal(status, response.StatusCode);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [Theory]
     [InlineData("INVALID_EMAIL", HttpStatusCode.BadRequest)]
     [InlineData("INVALID_CREDENTIALS", HttpStatusCode.Unauthorized)]
     [InlineData("EMAIL_TAKEN", HttpStatusCode.Conflict)]

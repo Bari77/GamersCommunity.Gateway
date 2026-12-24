@@ -34,6 +34,8 @@ public static class AuthEndpoints
         ["EMAIL_TAKEN"] = HttpStatusCode.Conflict,
         ["GOOGLE_LINK_REQUIRED"] = HttpStatusCode.Conflict,
         ["ACCOUNT_LOCKED"] = HttpStatusCode.TooManyRequests,
+        ["EMAIL_BANNED"] = HttpStatusCode.Forbidden,
+        ["LAST_ADMIN"] = HttpStatusCode.Conflict,
     };
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
@@ -85,7 +87,37 @@ public static class AuthEndpoints
             return Results.NoContent();
         });
 
+        // Outside the group, which lets visitors in: only the account of the access token can be deleted.
+        app.MapPost($"{BasePath}/delete", DeleteAccountAsync)
+            .RequireAuthorization()
+            .RequireRateLimiting(RateLimitingExtensions.AuthPolicy);
+
         return app;
+    }
+
+    private static async Task<IResult> DeleteAccountAsync(
+        DeleteAccountRequest request, IGoogleTokenVerifier google, HttpContext http, CancellationToken ct)
+    {
+        string? googleSubject = null;
+        if (!string.IsNullOrEmpty(request.Credential))
+        {
+            googleSubject = (await google.VerifyAsync(request.Credential))?.Subject
+                ?? throw new BadRequestException("INVALID_GOOGLE_ACCOUNT", "The Google token was refused.");
+        }
+
+        var accountId = http.User.FindFirst("sub")?.Value;
+        try
+        {
+            await CallAccountsAsync(http, "Delete", new { accountId, request.Password, googleSubject }, ct);
+        }
+        catch (AppException ex) when (ex.Code == "INVALID_CREDENTIALS")
+        {
+            // The player is signed in: a 401 would send them to the sign-in page.
+            throw new ForbiddenException(ex.Code, ex.Message);
+        }
+
+        DeleteCookie(http);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> OpenSessionAsync(HttpContext http, string action, object data, CancellationToken ct)
